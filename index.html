@@ -1,50 +1,51 @@
 <!DOCTYPE html>
 <html>
-<head>
-  <meta charset="utf-8">
-  <title>PeerJS Video Chat</title>
-</head>
-<body>
-  <h3>📱 WebRTC Video Chat (PeerJS)</h3>
-  <p>自分のID: <span id="my-id"></span></p>
-  <input id="friend-id" placeholder="相手のIDを入力">
-  <button onclick="callFriend()">📞 Call</button>
-  <br><br>
-  <video id="localVideo" autoplay muted playsinline width="160"></video>
-  <video id="remoteVideo" autoplay playsinline width="160"></video>
+  <head>
+    <meta charset="utf-8" />
+    <title>PeerJS Video Chat</title>
+  </head>
+  <body>
+    <h1>PeerJS Video Chat</h1>
+    <p>My ID: <span id="my-id"></span></p>
+    <input id="callto-id" placeholder="相手のIDを入力" />
+    <button id="make-call">Call</button>
+    <br /><br />
+    <video id="my-video" autoplay muted playsinline></video>
+    <video id="their-video" autoplay playsinline></video>
 
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script>
-    const peer = new Peer(); // 無料クラウドPeerServerを利用
-    const localVideo = document.getElementById("localVideo");
-    const remoteVideo = document.getElementById("remoteVideo");
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+      const peer = new Peer(); // デフォルトのPeerServerを利用
 
-    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-      .then(stream => {
-        localVideo.srcObject = stream;
+      const myVideo = document.getElementById("my-video");
+      const theirVideo = document.getElementById("their-video");
 
-        // 着信時の処理
-        peer.on("call", call => {
+      // 自分のカメラを取得
+      navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then((stream) => {
+        myVideo.srcObject = stream;
+
+        // 相手から着信が来たら応答する
+        peer.on("call", (call) => {
           call.answer(stream);
-          call.on("stream", remoteStream => {
-            remoteVideo.srcObject = remoteStream;
+          call.on("stream", (remoteStream) => {
+            theirVideo.srcObject = remoteStream;
           });
         });
+
+        // 自分から発信
+        document.getElementById("make-call").onclick = () => {
+          const calltoId = document.getElementById("callto-id").value;
+          const call = peer.call(calltoId, stream);
+          call.on("stream", (remoteStream) => {
+            theirVideo.srcObject = remoteStream;
+          });
+        };
       });
 
-    // 自分のPeerIDを表示
-    peer.on("open", id => {
-      document.getElementById("my-id").textContent = id;
-    });
-
-    // 相手に電話する
-    function callFriend() {
-      const id = document.getElementById("friend-id").value;
-      const call = peer.call(id, localVideo.srcObject);
-      call.on("stream", remoteStream => {
-        remoteVideo.srcObject = remoteStream;
+      // 自分のIDを表示
+      peer.on("open", (id) => {
+        document.getElementById("my-id").textContent = id;
       });
-    }
-  </script>
-</body>
+    </script>
+  </body>
 </html>
