@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PeerJS Video Chat</title>
+</head>
+<body>
+  <h3>📱 WebRTC Video Chat (PeerJS)</h3>
+  <p>自分のID: <span id="my-id"></span></p>
+  <input id="friend-id" placeholder="相手のIDを入力">
+  <button onclick="callFriend()">📞 Call</button>
+  <br><br>
+  <video id="localVideo" autoplay muted playsinline width="160"></video>
+  <video id="remoteVideo" autoplay playsinline width="160"></video>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    const peer = new Peer(); // 無料クラウドPeerServerを利用
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      .then(stream => {
+        localVideo.srcObject = stream;
+
+        // 着信時の処理
+        peer.on("call", call => {
+          call.answer(stream);
+          call.on("stream", remoteStream => {
+            remoteVideo.srcObject = remoteStream;
+          });
+        });
+      });
+
+    // 自分のPeerIDを表示
+    peer.on("open", id => {
+      document.getElementById("my-id").textContent = id;
+    });
+
+    // 相手に電話する
+    function callFriend() {
+      const id = document.getElementById("friend-id").value;
+      const call = peer.call(id, localVideo.srcObject);
+      call.on("stream", remoteStream => {
+        remoteVideo.srcObject = remoteStream;
+      });
+    }
+  </script>
+</body>
+</html>
